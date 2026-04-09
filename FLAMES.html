@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FLAMES Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0c1a;
+    --surface: #16132a;
+    --surface2: #1e1a36;
+    --border: rgba(255,255,255,0.08);
+    --border-hover: rgba(255,255,255,0.16);
+    --accent: #a78bfa;
+    --accent-deep: #7c3aed;
+    --accent-glow: rgba(167,139,250,0.25);
+    --text: #f0eeff;
+    --text-muted: #8b82b0;
+    --text-faint: #504876;
+    --font-display: 'DM Serif Display', Georgia, serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 14px;
+    --radius-lg: 20px;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Background decoration */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: 50%;
+    transform: translateX(-50%);
+    width: 800px; height: 600px;
+    background: radial-gradient(ellipse at center, rgba(124,58,237,0.18) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 480px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .header-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(167,139,250,0.1);
+    border: 1px solid rgba(167,139,250,0.25);
+    border-radius: 20px;
+    padding: 5px 14px;
+    margin-bottom: 16px;
+  }
+
+  .header h1 {
+    font-family: var(--font-display);
+    font-size: 52px;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 10px;
+    letter-spacing: -1px;
+  }
+
+  .flames-letters {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .fl-tag {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    text-transform: uppercase;
+  }
+
+  .header p {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-weight: 300;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .input-group {
+    margin-bottom: 1.25rem;
+  }
+
+  .input-group:last-of-type { margin-bottom: 0; }
+
+  .input-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+
+  .input-wrap input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 16px;
+    font-size: 16px;
+    font-family: var(--font-body);
+    font-weight: 400;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .input-wrap input::placeholder {
+    color: var(--text-faint);
+  }
+
+  .input-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 1.25rem 0;
+    color: var(--text-faint);
+    font-size: 12px;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Letters preview */
+  .letters-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    display: none;
+  }
+
+  .letters-card.visible { display: block; }
+
+  .letters-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 12px;
+  }
+
+  .letters-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .ltr-chip {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .ltr-chip.matched {
+    background: rgba(167,139,250,0.15);
+    border-color: rgba(167,139,250,0.4);
+    color: var(--accent);
+    text-decoration: line-through;
+    opacity: 0.5;
+  }
+
+  .count-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(167,139,250,0.1);
+    border: 1px solid rgba(167,139,250,0.2);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 13px;
+    color: var(--accent);
+    margin-top: 10px;
+  }
+
+  .count-pill strong { font-weight: 600; }
+
+  /* Button */
+  .btn-calc {
+    width: 100%;
+    padding: 14px;
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    border: none;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
+    color: #fff;
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: opacity 0.2s, transform 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-calc::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background 0.15s;
+  }
+
+  .btn-calc:hover::after { background: rgba(255,255,255,0.08); }
+  .btn-calc:active { transform: scale(0.98); }
+
+  .btn-reset {
+    width: 100%;
+    padding: 12px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    display: none;
+  }
+
+  .btn-reset:hover { border-color: var(--border-hover); color: var(--text); }
+
+  /* Result area */
+  .result-area { display: none; }
+  .result-area.visible { display: block; }
+
+  .progress-wrap {
+    margin: 1.5rem 0 0.5rem;
+    position: relative;
+  }
+
+  .progress-bar {
+    height: 3px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #7c3aed, #a78bfa);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  .step-label {
+    font-size: 12px;
+    color: var(--text-faint);
+    margin-top: 6px;
+    min-height: 18px;
+    transition: opacity 0.2s;
+  }
+
+  /* FLAMES orbs */
+  .flames-orbs {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin: 1.5rem 0 0.5rem;
+  }
+
+  .orb {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+  }
+
+  .orb.active {
+    border-color: rgba(167,139,250,0.4);
+    background: rgba(167,139,250,0.12);
+    color: var(--accent);
+  }
+
+  .orb.out {
+    opacity: 0.2;
+    text-decoration: line-through;
+    transform: scale(0.85);
+  }
+
+  .orb.winner {
+    background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
+    border-color: transparent;
+    color: #fff;
+    transform: scale(1.18);
+    box-shadow: 0 0 0 4px rgba(124,58,237,0.3), 0 8px 24px rgba(124,58,237,0.4);
+  }
+
+  /* Result box */
+  .result-box {
+    border-radius: var(--radius-lg);
+    padding: 2.5rem 2rem;
+    text-align: center;
+    border: 1px solid var(--border);
+    display: none;
+    margin-top: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-box.visible { display: block; }
+
+  .result-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.06;
+    background: radial-gradient(ellipse at 50% 0%, white, transparent 70%);
+    pointer-events: none;
+  }
+
+  .result-emoji {
+    font-size: 52px;
+    display: block;
+    margin-bottom: 16px;
+    animation: pulse-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .result-name {
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 400;
+    margin-bottom: 8px;
+    line-height: 1.1;
+  }
+
+  .result-desc {
+    font-size: 14px;
+    font-weight: 300;
+    opacity: 0.7;
+    line-height: 1.6;
+  }
+
+  /* Animations */
+  @keyframes pulse-in {
+    0% { transform: scale(0); opacity: 0; }
+    60% { transform: scale(1.2); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes slide-up {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .result-box.visible {
+    animation: slide-up 0.4s ease forwards;
+  }
+
+  .footer {
+    text-align: center;
+    margin-top: 2rem;
+    font-size: 12px;
+    color: var(--text-faint);
+    font-weight: 300;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="header">
+    <div class="header-tag">Relationship Oracle</div>
+    <h1>FLAMES</h1>
+    <div class="flames-letters">
+      <span class="fl-tag">Friends</span>
+      <span class="fl-tag">Lovers</span>
+      <span class="fl-tag">Affection</span>
+      <span class="fl-tag">Marriage</span>
+      <span class="fl-tag">Enemies</span>
+      <span class="fl-tag">Siblings</span>
+    </div>
+    <p>Enter two names and discover your destiny</p>
+  </header>
+
+  <div class="card">
+    <div class="input-group">
+      <label class="input-label" for="name1">Your name</label>
+      <div class="input-wrap">
+        <input type="text" id="name1" placeholder="e.g. Romeo" autocomplete="off" oninput="onInput()" />
+      </div>
+    </div>
+    <div class="divider">and</div>
+    <div class="input-group">
+      <label class="input-label" for="name2">Their name</label>
+      <div class="input-wrap">
+        <input type="text" id="name2" placeholder="e.g. Juliet" autocomplete="off" oninput="onInput()" />
+      </div>
+    </div>
+  </div>
+
+  <div class="letters-card" id="letters-card">
+    <div class="letters-title">Common letters cancelled</div>
+    <div class="letters-row" id="letters-row1"></div>
+    <div class="letters-row" id="letters-row2"></div>
+    <div class="count-pill">
+      <strong id="remaining-count">0</strong> letters remaining
+    </div>
+  </div>
+
+  <button class="btn-calc" id="calc-btn" onclick="calculate()">Calculate FLAMES</button>
+  <button class="btn-reset" id="reset-btn" onclick="reset()">Try different names</button>
+
+  <div class="result-area" id="result-area">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="step-label" id="step-label"></div>
+    </div>
+
+    <div class="flames-orbs">
+      <div class="orb" id="orb0">F</div>
+      <div class="orb" id="orb1">L</div>
+      <div class="orb" id="orb2">A</div>
+      <div class="orb" id="orb3">M</div>
+      <div class="orb" id="orb4">E</div>
+      <div class="orb" id="orb5">S</div>
+    </div>
+
+    <div class="result-box" id="result-box"></div>
+  </div>
+
+  <p class="footer">The stars have spoken &mdash; but you write your own story</p>
+</div>
+
+<script>
+  const FLAMES = [
+    { letter: 'F', name: 'Friends',   emoji: '🤝', desc: 'You two share a beautifully effortless friendship full of laughter and trust.',  color: '#1e2f4a', accent: '#60a5fa' },
+    { letter: 'L', name: 'Lovers',    emoji: '💞', desc: 'The universe has written a love story with your names. Cherish it.',            color: '#3b1a3b', accent: '#f472b6' },
+    { letter: 'A', name: 'Affection', emoji: '🌸', desc: 'A tender, warm bond blooms between you — gentle and full of care.',            color: '#3b2e1a', accent: '#fb923c' },
+    { letter: 'M', name: 'Marriage',  emoji: '💍', desc: 'Destiny has intertwined your paths. You are meant to walk this world together.', color: '#1a3b2e', accent: '#34d399' },
+    { letter: 'E', name: 'Enemies',   emoji: '⚡', desc: 'Sparks and friction define you two — but even rivals share an electric bond.',  color: '#3b1a1a', accent: '#f87171' },
+    { letter: 'S', name: 'Siblings',  emoji: '🫂', desc: 'A deep familial connection ties you — loyal, protective, and endlessly real.',  color: '#2a1a3b', accent: '#a78bfa' },
+  ];
+
+  let animating = false;
+
+  function clean(s) {
+    return s.toLowerCase().replace(/[^a-z]/g, '');
+  }
+
+  function computeMatches(n1, n2) {
+    const a = n1.split('');
+    const b = n2.split('');
+    const m1 = new Array(a.length).fill(false);
+    const m2 = new Array(b.length).fill(false);
+    for (let i = 0; i < a.length; i++) {
+      for (let j = 0; j < b.length; j++) {
+        if (!m1[i] && !m2[j] && a[i] === b[j]) {
+          m1[i] = true; m2[j] = true; break;
+        }
+      }
+    }
+    const remaining = a.filter((_, i) => !m1[i]).length + b.filter((_, j) => !m2[j]).length;
+    return { m1, m2, remaining };
+  }
+
+  function onInput() {
+    const n1 = clean(document.getElementById('name1').value);
+    const n2 = clean(document.getElementById('name2').value);
+    const card = document.getElementById('letters-card');
+
+    if (!n1 || !n2) { card.classList.remove('visible'); return; }
+
+    const { m1, m2, remaining } = computeMatches(n1, n2);
+    card.classList.add('visible');
+
+    renderRow('letters-row1', n1.split(''), m1);
+    renderRow('letters-row2', n2.split(''), m2);
+    document.getElementById('remaining-count').textContent = remaining;
+  }
+
+  function renderRow(id, chars, matched) {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    chars.forEach((c, i) => {
+      const chip = document.createElement('div');
+      chip.className = 'ltr-chip' + (matched[i] ? ' matched' : '');
+      chip.textContent = c.toUpperCase();
+      el.appendChild(chip);
+    });
+  }
+
+  function flamesWinner(count) {
+    let arr = [0, 1, 2, 3, 4, 5];
+    let idx = 0;
+    while (arr.length > 1) {
+      idx = (idx + count - 1) % arr.length;
+      arr.splice(idx, 1);
+      if (idx >= arr.length) idx = 0;
+    }
+    return arr[0];
+  }
+
+  function buildSteps(count) {
+    let arr = [0, 1, 2, 3, 4, 5];
+    let idx = 0;
+    const steps = [];
+    while (arr.length > 1) {
+      idx = (idx + count - 1) % arr.length;
+      steps.push(arr[idx]);
+      arr.splice(idx, 1);
+      if (idx >= arr.length) idx = 0;
+    }
+    return steps;
+  }
+
+  function calculate() {
+    if (animating) return;
+    const n1 = clean(document.getElementById('name1').value);
+    const n2 = clean(document.getElementById('name2').value);
+    if (!n1 || !n2) { alert('Please enter both names!'); return; }
+
+    const { remaining } = computeMatches(n1, n2);
+    if (remaining === 0) { alert('Names are too similar — all letters cancel!'); return; }
+
+    const steps = buildSteps(remaining);
+    const winner = flamesWinner(remaining);
+
+    document.getElementById('calc-btn').style.display = 'none';
+    document.getElementById('reset-btn').style.display = 'block';
+    document.getElementById('result-area').classList.add('visible');
+    document.getElementById('result-box').classList.remove('visible');
+    document.getElementById('result-box').style.display = 'none';
+    document.getElementById('progress-fill').style.width = '0%';
+    document.getElementById('step-label').textContent = '';
+
+    for (let i = 0; i < 6; i++) {
+      document.getElementById('orb' + i).className = 'orb active';
+    }
+
+    animating = true;
+    let step = 0;
+    const total = steps.length;
+
+    function next() {
+      if (step >= total) {
+        document.getElementById('orb' + winner).className = 'orb winner';
+        document.getElementById('step-label').textContent = '';
+        document.getElementById('progress-fill').style.width = '100%';
+        setTimeout(() => showResult(winner), 350);
+        animating = false;
+        return;
+      }
+      const elim = steps[step];
+      document.getElementById('orb' + elim).className = 'orb out';
+      const pct = Math.round(((step + 1) / total) * 88);
+      document.getElementById('progress-fill').style.width = pct + '%';
+      document.getElementById('step-label').textContent = FLAMES[elim].letter + ' — ' + FLAMES[elim].name + ' eliminated';
+      step++;
+      setTimeout(next, 500);
+    }
+    next();
+  }
+
+  function showResult(idx) {
+    const r = FLAMES[idx];
+    const box = document.getElementById('result-box');
+    box.style.background = r.color;
+    box.style.borderColor = r.accent + '44';
+    box.innerHTML = `
+      <span class="result-emoji">${r.emoji}</span>
+      <div class="result-name" style="color:${r.accent}">${r.name}</div>
+      <p class="result-desc">${r.desc}</p>
+    `;
+    box.style.display = 'block';
+    requestAnimationFrame(() => box.classList.add('visible'));
+  }
+
+  function reset() {
+    document.getElementById('name1').value = '';
+    document.getElementById('name2').value = '';
+    document.getElementById('letters-card').classList.remove('visible');
+    document.getElementById('result-area').classList.remove('visible');
+    document.getElementById('result-box').classList.remove('visible');
+    document.getElementById('result-box').style.display = 'none';
+    document.getElementById('calc-btn').style.display = 'block';
+    document.getElementById('reset-btn').style.display = 'none';
+    document.getElementById('progress-fill').style.width = '0%';
+    document.getElementById('step-label').textContent = '';
+    for (let i = 0; i < 6; i++) {
+      document.getElementById('orb' + i).className = 'orb';
+    }
+    animating = false;
+  }
+</script>
+</body>
+</html>
